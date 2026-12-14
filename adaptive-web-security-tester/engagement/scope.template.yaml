@@ -1,0 +1,82 @@
+# Copy to engagement/scope.yaml and fill in BEFORE the first active request.
+# Every request the agent sends must match an entry in `allowed`.
+# When in doubt, it is out of scope.
+
+engagement:
+  name: ""                       # program / client name
+  type: bug_bounty               # bug_bounty | pentest | own_app | lab
+  authorized_by: ""              # who granted permission, and how (link, ticket, email)
+  authorization_evidence: ""     # verbatim quote of the scope statement, or file path
+  start_date: ""
+  end_date: ""
+  window_hours: ""               # allowed testing hours, if restricted (local time)
+  language: id                  # report language
+
+# Hosts and paths that MAY be tested. One entry per host.
+allowed:
+  - host: ""                    # e.g. app.example.com  (no wildcards unless the program grants them)
+    paths: ["/*"]               # e.g. ["/api/*", "/account/*"]
+    methods: [GET, POST, PUT, PATCH, DELETE]
+    notes: ""
+
+# Explicitly out of scope, even if it looks related.
+denied:
+  - ""                          # e.g. "*.example.com subdomains not listed above"
+  - ""                          # e.g. "https://payments.thirdparty.com"
+  - ""                          # e.g. "anything under /admin/billing"
+  - ""                          # e.g. "support.example.com (vendor SaaS)"
+
+# Test accounts. Never a real customer account.
+accounts:
+  - label: attacker_a           # tenant/role A
+    role: ""
+    tenant: ""
+    credentials_ref: ""         # where the secret lives; never paste it here
+  - label: attacker_b
+    role: ""
+    tenant: ""
+    credentials_ref: ""
+  - label: victim_c             # second tenant, used only to prove cross-boundary access
+    role: ""
+    tenant: ""
+    credentials_ref: ""
+
+# Hard budgets. Exceeding any of these is a stop condition, not a judgement call.
+budgets:
+  requests_per_second: 2
+  total_requests: 1500
+  max_requests_per_endpoint: 60
+  brute_force_attempts: 0       # set >0 only if the program allows it
+  enumeration_attempts: 0
+  upload_attempts: 20
+  concurrent_requests: 1
+  proof_of_concept_depth: "read-only"   # never write, never delete, unless scope says otherwise
+
+# Techniques. Default is deny. Turn on only what the program permits.
+techniques:
+  automated_scanning: false     # any scanner, any time
+  fuzzing: false
+  time_based_blind_injection: false
+  out_of_band_callbacks: false  # DNS/HTTP callback to tester-controlled host
+  callback_domain: ""           # required when out_of_band_callbacks: true
+  race_conditions: false        # bounded races on the agent's own test accounts only
+  cloud_metadata_probe: false   # 169.254.169.254 metadata endpoint
+  file_upload_execution: false  # only marker files, never a webshell
+  credential_attacks: false     # spraying, stuffing, default creds
+  subdomain_takeover_probe: false
+  cache_poisoning: false        # affects other users; requires explicit approval
+  graphql_introspection: true
+  error_verbosity_probe: true
+
+# Data handling
+data:
+  store_real_pii: false         # false: redact everything except field names and counts
+  evidence_dir: "engagement/evidence/"
+  retention: "delete after report delivery"
+
+# Reporting destination
+report:
+  platform: ""                  # hackerone | bugcrowd | yeswehack | email | internal
+  out_of_scope_severities: []   # e.g. ["Informational", "Low"]
+  known_issues_url: ""
+  duplicate_check_done: false

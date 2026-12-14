@@ -1,0 +1,57 @@
+name: Package skill
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build archives
+        run: |
+          set -euo pipefail
+          NAME=adaptive-web-security-tester
+          mkdir -p dist
+          # Folder layout, as OpenBot expects: SKILL.md beside its modules and references.
+          cp -r "$NAME" dist/"$NAME"
+          (cd dist && zip -qr "$NAME.zip" "$NAME")
+          # Bundle: one file with every source file inlined, in case the target
+          # only accepts a single file.
+          python3 - "$NAME" "dist/$NAME.bundle.md" <<'PY'
+          import pathlib, sys
+          root = pathlib.Path(sys.argv[1]); out = pathlib.Path(sys.argv[2])
+          files = sorted(p for p in root.rglob('*') if p.is_file())
+          with out.open('w', encoding='utf-8') as fh:
+              fh.write(f"# {root.name} — bundled\n\n")
+              fh.write(f"{len(files)} files. Split on the markers below to rebuild the tree.\n\n")
+              for p in files:
+                  rel = p.relative_to(root).as_posix()
+                  fh.write(f"\n=== FILE: {rel} ===\n\n")
+                  fh.write(p.read_text(encoding='utf-8'))
+                  if not p.read_text(encoding='utf-8').endswith('\n'):
+                      fh.write('\n')
+              fh.write("\n=== END ===\n")
+          print(f"bundled {len(files)} files")
+          PY
+          (cd dist && zip -q "$NAME.bundle.zip" "$NAME.bundle.md")
+          ls -l dist
+
+      - name: Verify the archive holds the expected tree
+        run: |
+          set -euo pipefail
+          cd dist
+          unzip -l adaptive-web-security-tester.zip
+          test "$(find adaptive-web-security-tester -type f | wc -l)" -eq 15
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adaptive-web-security-tester
+          path: |
+            dist/adaptive-web-security-tester.zip
+            dist/adaptive-web-security-tester.bundle.md
+            dist/adaptive-web-security-tester.bundle.zip
+          retention-days: 90
