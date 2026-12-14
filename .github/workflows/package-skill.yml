@@ -45,7 +45,13 @@ jobs:
           set -euo pipefail
           cd dist
           unzip -l adaptive-web-security-tester.zip
-          test "$(find adaptive-web-security-tester -type f | wc -l)" -eq 15
+          # Count from git rather than a hardcoded number, so adding a file
+          # never breaks the job and removing one still does.
+          expected=$(git -C .. ls-files "adaptive-web-security-tester" | wc -l)
+          actual=$(find adaptive-web-security-tester -type f | wc -l)
+          echo "tracked=$expected extracted=$actual"
+          test "$expected" -eq "$actual"
+          test "$(wc -l < adaptive-web-security-tester/SKILL.md)" -gt 100
 
       - uses: actions/upload-artifact@v4
         with:
