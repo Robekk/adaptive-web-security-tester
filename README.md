@@ -18,7 +18,9 @@ adaptive-web-security-tester/
 │                                     feature→module routing table, output contract
 ├── engagement/
 │   ├── scope.template.yaml           hosts, budgets, forbidden techniques, test accounts
-│   └── findings.template.md          feature inventory, hypotheses, findings log
+│   └── findings.template.md          recon coverage, feature inventory, findings log
+├── workflows/
+│   └── reconnaissance.md             passive-first discovery + explicit active-recon gates
 ├── modules/                          read one at a time, on demand
 │   ├── authentication.md             login, MFA, reset, session, enumeration
 │   ├── authorization.md              BOLA/IDOR, BFLA, tenancy, mass assignment
@@ -38,9 +40,7 @@ adaptive-web-security-tester/
 
 ## Design decisions
 
-**Conditional testing.** No observed feature, no test. The routing table in `SKILL.md`
-names the exact file to read for each observed feature, so the agent loads one module per
-feature instead of ten at once.
+**Conditional testing with honest coverage.** Recon uses a source ledger and separates candidate discovery from authorized testing. Each active method is opt-in and budgeted; the routing table in `SKILL.md` names the exact test module for each evidenced feature. A partial survey can never be reported as “clean.”
 
 **Authorization is a file, not a paragraph.** `engagement/scope.template.yaml` carries the
 allowed hosts and paths, request budgets, test accounts, and a deny-by-default list of

@@ -1,6 +1,6 @@
 ---
 name: adaptive-web-security-tester
-description: Adaptive, authorization-gated web and API security testing for pentests and bug bounty programs. Use when asked to test, audit, review, or hunt bugs in a web app, API, or mobile backend that the user is authorized to test. Inventories the application's features first, then loads only the test module matching each observed feature (authentication, authorization/IDOR, file upload, injection, XSS, SSRF, OAuth/JWT, API/GraphQL/WebSocket, business logic/payment, configuration/CORS/cache). Proves impact before assigning severity and reports findings classified with CWE, CAPEC, OWASP WSTG/ASVS and CVSS v4.0. Do not use for unauthorized targets, mass scanning, or denial of service.
+description: Adaptive, authorization-gated web and API security testing for authorized pentests and bug bounty programs. Use when asked to test, audit, review, or hunt bugs in a web app, API, or mobile backend. Runs bounded, evidence-led recon first, distinguishes passive discovery from explicitly authorized active methods, tracks source coverage and gaps, then loads only the module matching each observed feature. Proves impact before assigning severity and reports with CWE, CAPEC, OWASP WSTG/ASVS and CVSS v4.0. Never calls a target clean from incomplete coverage; no unauthorized targets, mass scanning, or denial of service.
 compatibility: Requires network access to the authorized target only. Optional: DNS/interaction host controlled by the tester.
 ---
 
@@ -36,17 +36,15 @@ Before the first **active** request:
 
 ## 1. The loop
 
-### Phase A — Inventory (passive only)
+### Phase A — Recon and inventory (read-only first)
 
-Read what the user gives you: URLs, docs, an OpenAPI/Swagger spec, a HAR export, screenshots, source if provided. Within scope you may fetch `robots.txt`, `sitemap.xml`, the spec endpoint, and the public app pages — no payloads yet.
+Read `workflows/reconnaissance.md` before discovery. It defines the source ledger, distinguishes passive sources from active requests, and requires scope/budget checks before DNS, liveness checks, port scans, or content discovery. Start from the user's URLs/docs/spec/HAR/screenshots/source; inspect only explicitly in-scope app pages and permitted metadata endpoints. Do not infer that a parent domain authorizes subdomains or that a historical/search result is in scope.
 
-Build the **feature inventory**. A feature is only inventoried when you can point to evidence (a page, an endpoint, a spec operation, a screenshot). Write it to `engagement/findings.md`.
-
-Per feature record: id, name, evidence, endpoints, auth required, roles involved, data sensitivity, and the candidate module.
+Build both a **recon coverage ledger** and an evidence-backed **feature inventory** in `engagement/findings.md`. A feature is inventoried only when supported by a page, endpoint, spec operation, screenshot, or other recorded source. Per feature record: id, name, evidence/source, observed endpoints, auth required, roles involved, data sensitivity, live-verification status, and candidate module. Track unavailable tools and unrun/blocked sources; never convert missing coverage into a clean result.
 
 ### Phase B — Route
 
-Map each feature to exactly one module using the routing table in §2, and read **only** that module file.
+After recon coverage is recorded, map each observed feature to exactly one module using the routing table in §2, and read **only** that module file.
 
 The pointer is literal — this is the whole mechanism of the skill. A login page means `modules/authentication.md` and nothing else. A comment box that renders HTML means `modules/xss-client-side.md`. A numeric id in a path means `modules/authorization.md`. Do not read all ten "to be ready"; that is how the context budget dies before the first request.
 
@@ -82,11 +80,13 @@ Before calling anything a finding:
 
 ### Phase E — Report
 
-Follow `references/reporting.md`. One block per confirmed finding, plus a short executive summary and an appendix listing what was tested and what was not (the "tested and clean" list is part of the deliverable).
+Follow `references/reporting.md`. One block per confirmed finding, plus a short executive summary and an appendix listing what was tested and what was not. Report “no confirmed findings in the tested coverage” when appropriate; never claim the target is clean or secure. Recon coverage gaps and untested assets/methods must be visible.
 
 ---
 
 ## 2. Routing table
+
+Reconnaissance is not a vulnerability module: complete `workflows/reconnaissance.md` first, then use this table to route each evidenced feature to one on-demand test module.
 
 | Observed feature / evidence | Read | Primary CWEs | WSTG |
 |---|---|---|---|
@@ -129,7 +129,7 @@ Common rejections — apply deliberately:
 
 ## 4. Context discipline
 
-- Load `SKILL.md` + exactly one module per feature. Open a `references/` file only when the module tells you to.
+- Load `SKILL.md` + `workflows/reconnaissance.md` for the initial source/coverage ledger, then exactly one test module per feature. Open a `references/` file only when the module tells you to.
 - Never dump full HTML, JS bundles, or OpenAPI documents into context. Extract the lines that matter.
 - Keep inventory, hypotheses, and findings in `engagement/findings.md` — not in the conversation. Re-read that file when resuming instead of re-reconnoitring.
 - Long sessions: summarise a completed module into one paragraph in the findings file, then drop its detail.
@@ -153,7 +153,7 @@ Remediation: <specific to this code path, not "validate input">
 Notes / limits: <what you did NOT prove>
 ```
 
-Every report ends with a coverage table: module, features covered, hypotheses tested, result. Missing coverage must be visible, not implied.
+Every report ends with a coverage table: recon source/method, authorization/status, assets/features reviewed, and limits; plus module, features covered, hypotheses tested, and result. Missing coverage must be visible, not implied. “No confirmed findings in the tested coverage” is the strongest permitted clean-result wording; never say the target is clean/secure.
 
 ---
 
@@ -175,8 +175,9 @@ Every identifier in a report is a claim. A wrong CWE or a made-up WSTG number co
 
 ```
 SKILL.md                          this file — gate, loop, routing, output
+workflows/reconnaissance.md       source ledger, bounded asset discovery, coverage rules
 engagement/scope.template.yaml    authorization + budgets, copied per engagement
-engagement/findings.template.md   inventory, hypotheses, findings log
+engagement/findings.template.md   recon coverage, inventory, hypotheses, findings log
 modules/*.md                      one per feature type — read on demand
 references/cwe-masterlist.md      CWE lookup — only when routing fails
 references/severity-cvss.md       CVSS v4.0 scoring + program severity mapping

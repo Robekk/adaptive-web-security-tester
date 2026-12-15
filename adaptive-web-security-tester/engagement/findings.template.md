@@ -13,6 +13,34 @@
 | Modules remaining | — |
 | Requests used / budget | 0 / — |
 | Stop condition hit | — |
+| Recon coverage | not-started · partial · reconciled within authorized plan |
+| Recon limits | — |
+
+## Recon source coverage
+
+Mark every applicable source/method. `not run` is not clean; explain why. Add rows for program-specific sources.
+
+| Source / method | Status (done / not authorized / not available / blocked / not run) | Evidence or counts | Limits / note |
+|---|---|---|---|
+| Program scope and exclusions | | | |
+| User-provided URLs/docs/HAR/spec/source | | | |
+| In-scope app navigation (anonymous + permitted roles) | | | |
+| robots.txt / sitemap / security.txt / API docs | | | |
+| Browser network/API operations | | | |
+| In-scope JavaScript and exposed source maps | | | |
+| Passive DNS / certificate transparency | | | |
+| Wayback / public search | | | |
+| Subdomain DNS/liveness checks (only if authorized) | | | |
+| Port scan/fingerprinting (only if authorized) | | | |
+| Directory/content discovery (only if authorized) | | | |
+
+## Discovered asset candidates
+
+Candidates are not authorization. Do not probe a candidate until it matches an explicit allow rule.
+
+| Candidate host/path | Source + date | Scope disposition | Checked? / method | Evidence / limit |
+|---|---|---|---|---|
+| | | | | |
 
 ## Feature inventory
 
@@ -53,6 +81,6 @@ Only features with evidence. A guess is not a feature.
 | Question | Blocked on | Since |
 |---|---|---|
 
-## Tested and clean
+## Tested with no finding observed
 
-List endpoints and payload classes tried that produced nothing, so a later session does not repeat them.
+List the exact endpoints and test classes that produced no confirmed issue, with scope/method limits, so later sessions do not repeat them. This is not a claim that the target is clean.

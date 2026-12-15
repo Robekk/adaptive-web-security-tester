@@ -49,12 +49,22 @@ budgets:
   brute_force_attempts: 0       # set >0 only if the program allows it
   enumeration_attempts: 0
   upload_attempts: 20
+  subdomain_candidates_checked: 0
+  crawl_requests: 0
+  port_checks: 0
+  content_discovery_requests: 0
   concurrent_requests: 1
   proof_of_concept_depth: "read-only"   # never write, never delete, unless scope says otherwise
 
 # Techniques. Default is deny. Turn on only what the program permits.
 techniques:
   automated_scanning: false     # any scanner, any time
+  passive_external_recon: false # CT, passive DNS, Wayback, search engines; check program rules
+  subdomain_resolution: false   # DNS lookups only for explicitly allowed hosts
+  subdomain_http_checks: false  # HTTP liveness checks only for explicitly allowed hosts
+  automated_crawling: false     # linked-page crawler; manual read-only browsing is separate
+  port_scanning: false          # requires explicit host/port authorization and a nonzero budget
+  content_discovery: false      # guessed paths; fuzzing must also be enabled
   fuzzing: false
   time_based_blind_injection: false
   out_of_band_callbacks: false  # DNS/HTTP callback to tester-controlled host
