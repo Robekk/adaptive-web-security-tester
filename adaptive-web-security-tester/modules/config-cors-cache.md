@@ -75,7 +75,7 @@ One finding for the app: which cookies lack `Secure`, `HttpOnly`, `SameSite`, a 
 | CWE | CWE-538 Insertion of Sensitive Information into Externally-Accessible File or Directory · CWE-548 · CWE-215 · CWE-497 |
 | WSTG | WSTG-CONF-03, CONF-04 |
 
-Check these paths once each (no directory busting — that is scanning):
+This list includes guessed paths. Probe them only when the exact host/path/method is allowed, `techniques.content_discovery: true` and `techniques.fuzzing: true`, and the `content_discovery_requests` budget is nonzero. The published metadata endpoints already discovered during passive inventory may be fetched under their own explicit allow rules; do not treat that as permission to try the rest of this list. Check each path at most once.
 
 ```
 /.git/HEAD  /.git/config  /.svn/entries  /.hg/
@@ -89,7 +89,7 @@ Check these paths once each (no directory busting — that is scanning):
 /console  /admin  /server-status  /trace
 ```
 
-Then follow up: a `.js.map` reveals source and sometimes API keys and internal hosts. An `/actuator/env` may expose configuration. Fetch a hit and read it, but redact secrets in the report — report the *class* of secret and its location, not the value.
+Then follow up only within scope. If a response may contain secrets or personal data, do not dump or inspect the full body: record the minimum redacted evidence needed to confirm exposure, stop, and follow the engagement's data-handling rules. Report the secret class and location, never its value. A source map or internal hostname does not authorize requests to the hosts it reveals.
 
 ## H-06 Default and weak credentials
 
@@ -98,7 +98,7 @@ Then follow up: a `.js.map` reveals source and sometimes API keys and internal h
 | CWE | CWE-1392 Use of Default Credentials · CWE-798 · CWE-521 |
 | WSTG | WSTG-ATHN-02 |
 
-Only if `techniques.credential_attacks: true`. Try the documented default for the identified product on admin panels and management interfaces, one pair per service. Never spray.
+Only if `techniques.credential_attacks: true` and `budgets.brute_force_attempts` is nonzero. Use a documented default only against an explicitly in-scope service and an engagement test account, count each attempt, and stop at the budget. Never spray or try credentials on third-party services.
 
 ## H-07 Subdomain takeover
 
@@ -107,7 +107,7 @@ Only if `techniques.credential_attacks: true`. Try the documented default for th
 | CWE | CWE-16 · CWE-350 Reliance on Reverse DNS Resolution · CWE-1021 |
 | WSTG | WSTG-CONF-10 |
 
-Only if `techniques.subdomain_takeover_probe: true`. A dangling CNAME to a deprovisioned SaaS host, or an unclaimed bucket. Confirm with a single fingerprint request (the provider's own "not found" page), and **do not claim the subdomain** — report the dangling record.
+Only if `techniques.subdomain_takeover_probe: true`, the hostname itself is explicitly authorized, and the program permits takeover validation. Treat a CNAME to a vendor as a relationship, not permission to test the vendor. A provider fingerprint request is allowed only if that provider endpoint is separately authorized; otherwise record the dangling reference as unverified and stop. Never register/claim the resource.
 
 ## H-08 TLS and transport
 
@@ -125,7 +125,7 @@ TLS 1.0/1.1 accepted, a certificate name mismatch, an HTTP-only origin that acce
 | CWE | CWE-209 Generation of Error Message Containing Sensitive Information · CWE-497 · CWE-200 |
 | WSTG | WSTG-ERRH-01, ERRH-02 |
 
-Trigger errors with a malformed body, a wrong type, a missing field, and an oversized value. A stack trace with framework versions is Low. A trace with source paths, SQL, connection strings, or internal hostnames is Medium. One finding for the app, not one per endpoint.
+Only if `techniques.error_verbosity_probe: true`, send a small, bounded malformed request to an in-scope endpoint and stay within its method and request budget. Do not use oversized/resource-exhaustion inputs. A stack trace with framework versions is Low; source paths, SQL, connection strings, or internal hostnames may be more impactful. Never fetch or repeat exposed secrets. Group related evidence into one app-level finding, not one per endpoint.
 
 ---
 

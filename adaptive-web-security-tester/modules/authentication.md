@@ -66,7 +66,7 @@ Hypotheses:
 - **Disable without re-auth.** Turn MFA off with only a session cookie, no password.
 - **Re-enrol without old factor.** Bind a new authenticator while the old one is still active.
 - **Replay.** Submit the previous TOTP code again; submit a code for a different user's secret.
-- **Brute force the OTP.** A 6-digit code with no attempt limit and no expiry is Critical *if* you can show repeated wrong attempts are accepted at scale — respect `budgets.brute_force_attempts`: 0 by default, so test only that the counter does not increment (e.g. 10 wrong tries, then a correct one still works) — with the user's approval.
+- **Brute force the OTP.** Test guessing only when the program explicitly permits it, `techniques.credential_attacks: true`, and `budgets.brute_force_attempts` is nonzero; use only your own test account and stay within that budget. With a zero budget or disabled switch, send no guesses and record brute-force coverage as not tested. Never infer a missing limit from a successful login after unbudgeted attempts.
 - **Recovery codes** usable more than once, or guessable.
 - **Backup-email / phone change** as an MFA bypass: change the factor, then reset.
 

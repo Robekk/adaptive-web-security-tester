@@ -14,6 +14,8 @@
 | WSTG | WSTG-ATHN-04, CLNT-04 |
 | ASVS | V3.5.3, V5.1.5 |
 
+Use only an engagement test client and accounts you control. Treat an external redirect URL as input only; do not follow a cross-host `Location` unless that exact tester-controlled destination is separately authorized in scope. Never exchange a code from a real user's session.
+
 For each registered client:
 
 1. **Exact-match check.** Add a path, query, or fragment: `.../callback/../other`, `.../callback?x=1`, `.../callback#x`. If the redirect is followed with the `code` still attached, it is a bypass.
@@ -57,7 +59,7 @@ Work through these in order; each is a separate hypothesis:
 1. **`alg: none`.** Change the header to `{"alg":"none","typ":"JWT"}`, keep the payload, drop the signature. Try `none`, `None`, `NONE`, and with/without the trailing dot.
 2. **Algorithm confusion.** If `alg` is RS256 and you can fetch the public key from JWKS: forge an HS256 token signed with the public key as the HMAC secret. This works only when the library does not pin the algorithm — try it.
 3. **Signature not verified at all.** Change one payload claim and leave the signature untouched. If it is accepted anywhere (a secondary service, a gateway, a websocket handshake), that endpoint is the finding.
-4. **Key injection.** `jku`, `x5u`, `kid` pointing at a URL you control; `kid` with a path traversal (`../../dev/null`) when `kid` builds a key file path. Only with a callback host.
+4. **Key injection.** A `jku`/`x5u` URL may point only to a tester-controlled endpoint whose host matches `callback_domain` and whose exact destination is listed in `ssrf_destinations`; require `out_of_band_callbacks: true`, a recorded `callback_domain_authorization_ref`, and remaining `ssrf_destination_requests` and `out_of_band_callback_attempts` budgets. For `kid` path handling, test only if a local key-file lookup is evidenced, with a harmless/nonexistent marker path and a safe response check—never read arbitrary files or secrets.
 5. **Claim confusion.** Change `sub`, `user_id`, `role`, `scope`, `tenant`, `email` and see whether the app trusts it *after* verifying the signature — that is a logic bug, not a crypto bug. Also try a JWT from one service presented to another (`aud` not checked), and an expired token (`exp` not checked) — the last is a real, common High.
 
 **Do not** attempt to crack a real secret with a wordlist unless the program allows credential attacks. Test only a small dictionary against a token you issued for yourself, and only to demonstrate a weak secret on your own account.

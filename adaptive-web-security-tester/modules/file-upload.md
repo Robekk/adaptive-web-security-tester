@@ -4,6 +4,8 @@
 
 **Not this module:** a URL the server fetches for its own reasons (link unfurling, thumbnails from a URL) → `ssrf-url-fetch.md`. CSV produced by the app that a human opens in Excel → the CSV injection part of this module, H-06.
 
+Before any active test, the exact endpoint and method must match `allowed`, and each upload consumes `budgets.upload_attempts`; every follow-up request must also fit the normal request budgets. Use only disposable engagement test accounts and data. A retrieval URL or redirect is a separate request and must independently match scope.
+
 ---
 
 ## H-01 Unrestricted file type (code execution path)
@@ -14,17 +16,16 @@
 | WSTG | WSTG-BUSL-08 |
 | ASVS | V12.2.1, V12.5.2 |
 
-Payload set — in this order, stop at the first that gives a real capability:
+Test extension handling only on an explicitly in-scope upload endpoint and within `budgets.upload_attempts`. The executable-extension, double-extension, case, and null-byte probes below all require `techniques.file_upload_execution: true`; without it, do not submit executable-type samples. Use a disposable test account and a harmless, fixed marker only.
 
-1. `marker.txt` — baseline, must succeed.
-2. `marker.php`, `marker.php5`, `marker.phtml`, `marker.jsp`, `marker.aspx`, `marker.svg` with a harmless `<script>alert(1)</script>`.
-3. Double extension: `marker.jpg.php`, `marker.php.jpg`.
-4. Trailing dot/space and case: `marker.php.`, `marker.PHP`, `marker.pHp`.
-5. Null byte where the stack allows: `marker.asp%00.jpg`.
-6. Correct extension, wrong content: `marker.jpg` containing PHP. Then `marker.php` containing `GIF89a;`.
-7. `.htaccess`, `web.config`, `sitemap.xml` as an upload — rarely allowed, high impact if so.
+1. `marker.txt` — baseline.
+2. With the execution switch enabled, try only stack-relevant server-side extensions (for example, `.php`, `.jsp`, or `.aspx`) using a file that emits one fixed marker string; do not include client-side script content.
+3. If still relevant and budget remains, test one double-extension variant at a time, such as `marker.jpg.php`.
+4. Case or trailing-dot handling may be checked one variant at a time, within the same budget.
+5. Test null-byte handling only if the exact technique is permitted and the request is safely bounded.
+6. Content-type/magic-byte mismatches belong to H-02 and still consume the upload budget.
 
-**Validation:** extension acceptance alone is **Low**. It becomes Critical when the file is (a) served from a path that executes, or (b) interpreted by something downstream. Check where the file is served from, and whether that host sets `Content-Disposition: attachment` and a safe `Content-Type`. Never upload a working webshell — a file that prints a constant marker is the maximum.
+Do not upload `.htaccess`, `web.config`, or other server configuration files; do not overwrite existing files or use shared/real-user data. **Validation:** extension acceptance alone is **Low**. Claim execution or interpretation only when a harmless marker is observed through a separately in-scope retrieval path. Check safe response headers there. Never upload a webshell or retrieve secrets.
 
 ## H-02 Content-type and magic-byte confusion
 
@@ -43,9 +44,9 @@ Vary four things independently and log the matrix: file extension, `Content-Type
 | CWE | CWE-22 Path Traversal · CWE-59 Link Following · CWE-73 External Control of File Name or Path |
 | WSTG | WSTG-INPV-11.1 |
 
-Filename values: `../../marker.txt`, `..%2f..%2fmarker.txt`, `..\..\marker.txt`, `....//marker.txt`, `/etc/marker`, `\\server\share\marker.txt`, and a very long filename. Then request the file back by the predicted path.
+Only test this hypothesis when `techniques.file_upload_path_traversal: true`, the exact upload endpoint/method is allowed, and upload/request budgets remain. Use a disposable test account and one unique, harmless marker filename per attempt; never target a known file, overwrite an existing object, or use absolute/UNC paths. Test one relative traversal form at a time, such as `../<unique-marker>.txt`, then an encoded-separator variant only if separately budgeted. Do not enumerate directories. Retrieve a resulting URL only if that exact request path is independently in scope.
 
-**Validation:** traversal is confirmed only when you can (a) retrieve the file from outside the intended directory, or (b) overwrite a file you should not. A filename that merely *appears* in the response does not confirm anything.
+**Validation:** traversal is confirmed only when the unique marker can be retrieved from outside the intended upload directory through an authorized path. A filename that merely *appears* in the response does not confirm anything. Never attempt to overwrite or read a system file.
 
 ## H-04 Storage and access to the uploaded file
 
@@ -56,7 +57,7 @@ Filename values: `../../marker.txt`, `..%2f..%2fmarker.txt`, `..\..\marker.txt`,
 | ASVS | V12.3.1, V12.3.2 |
 
 - Is the stored file reachable without auth? Take the URL, open it in a clean session, and as a second tenant.
-- Is the URL predictable (`/uploads/1234.png`)? Enumerate neighbours within budget — you are testing for a missing authorization check on file retrieval, which is a genuine BOLA.
+- Is the URL predictable? Compare only files created by your own test accounts/tenants, using their known identifiers. Do not enumerate neighboring IDs or request files belonging to unknown users; each retrieval path must independently match scope.
 - Is it in an object-storage bucket? Check whether the bucket lists, and whether the signed URL expires.
 - Are filenames reused across tenants?
 
@@ -67,11 +68,9 @@ Filename values: `../../marker.txt`, `..%2f..%2fmarker.txt`, `..\..\marker.txt`,
 | CWE | CWE-409 Improper Handling of Highly Compressed Data · CWE-22 · CWE-611 XML External Entity · CWE-918 |
 | ASVS | V12.1.2, V12.1.3, V12.4.1 |
 
-Zip handling: a small archive that expands hugely, an archive with `../` entries, a zip with a symlink entry, a zip bomb bounded so it does not take down the service (single file, small on disk, cap the expansion, stop if the app slows).
+Archive and document parser tests require `techniques.file_upload_parser_testing: true`, an in-scope upload endpoint/method, and remaining upload/request budgets. Use only small, benign samples with bounded processing; do not send compression bombs or inputs intended to cause high expansion, CPU, or memory use. Archive entries containing traversal paths or symlinks additionally require `techniques.file_upload_path_traversal: true` and must use a unique harmless marker without overwriting existing files. If the processing bound cannot be kept safe, do not run the test.
 
-Parser handling: DOCX/XLSX/PDF with an external entity or an external image reference pointing at your callback host — only if `techniques.out_of_band_callbacks` is true. Otherwise use an obviously invalid parser input and read the error message for library names and versions.
-
-**Hard limit:** never upload an actual decompression bomb large enough to exhaust memory. State what you intended to prove and stop at the smallest input that shows the missing bound.
+External entities or remote image references require `techniques.out_of_band_callbacks: true`, a tester-controlled host matching `callback_domain`, a recorded `callback_domain_authorization_ref`, nonzero `ssrf_destination_requests` and `out_of_band_callback_attempts` budgets, and the exact HTTP(S) destination in `ssrf_destinations`. Otherwise, malformed parser input still requires `techniques.file_upload_parser_testing: true` and `techniques.error_verbosity_probe: true`; keep it small and harmless, and do not expose secrets in error output.
 
 ## H-06 CSV / formula injection in exports
 

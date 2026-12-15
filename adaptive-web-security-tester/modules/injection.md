@@ -66,12 +66,12 @@ Then the query-string variants: `?id[$ne]=1`, `?id=a&id=b`, `?id[$gt]=`.
 
 Look for features that shell out: image/PDF conversion, ping/traceroute/dns lookup, archive, git clone, ffmpeg, "export to", format detection, thumbnail generation.
 
-Safe probe ladder — **no reverse shells, no `curl | sh`**:
+Safe probe ladder — **no reverse shells, no `curl | sh`**. Every request must match the endpoint/method scope rule.
 
-1. `; sleep 5` and `$(sleep 5)` — time based, then confirm scaling.
-2. `; echo <marker>` reflected in output.
-3. Argument injection: `--output=/tmp/<marker>`, `-o`, `--config=`, a filename starting with `-`.
-4. A benign out-of-band DNS lookup only when `techniques.out_of_band_callbacks: true`.
+1. Timing check only when `techniques.time_based_blind_injection: true`: at most one bounded 1-second delay and one control request; never scale the delay or request count.
+2. `; echo <marker>` — harmless output marker, only on a test account and an explicitly allowed endpoint.
+3. Argument parsing: use non-mutating `--help`/`--version`-style behavior only. Do not use output paths, config writes, or filesystem-changing options.
+4. A benign out-of-band DNS lookup only when `techniques.out_of_band_callbacks: true`, the tester-controlled `callback_domain` has a written authorization reference, and `out_of_band_callback_attempts` budget remains.
 
 ## H-05 Template injection (SSTI)
 

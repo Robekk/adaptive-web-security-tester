@@ -12,19 +12,50 @@ engagement:
   window_hours: ""               # allowed testing hours, if restricted (local time)
   language: id                  # report language
 
-# Hosts and paths that MAY be tested. One entry per host.
+# Explicit allow rules. One row per distinct host/scope boundary.
+# Fill exactly one of `host` (exact host/IP) or `wildcard_host` (literal approved wildcard).
+# A wildcard does not include its bare root unless the authorization says so.
 allowed:
-  - host: ""                    # e.g. app.example.com  (no wildcards unless the program grants them)
-    paths: ["/*"]               # e.g. ["/api/*", "/account/*"]
-    methods: [GET, POST, PUT, PATCH, DELETE]
+  - host: ""                    # exact DNS hostname or IP; no scheme, port, or path
+    wildcard_host: ""           # e.g. "*.example.com" only if written scope grants it
+    schemes: []                  # e.g. [https]; empty means nothing is authorized
+    ports: []                    # e.g. [443]; list each explicitly authorized port
+    paths: []                    # e.g. ["/api/*"]; use ["/*"] only if all paths are in scope
+    methods: []                  # e.g. [GET, HEAD, OPTIONS]; list only authorized methods
+    authorization_ref: ""       # exact program rule/URL/document section supporting this row
+    expires: ""                 # rule expiry, if any
     notes: ""
 
-# Explicitly out of scope, even if it looks related.
-denied:
-  - ""                          # e.g. "*.example.com subdomains not listed above"
-  - ""                          # e.g. "https://payments.thirdparty.com"
-  - ""                          # e.g. "anything under /admin/billing"
-  - ""                          # e.g. "support.example.com (vendor SaaS)"
+# Explicit exclusions. A matching denial overrides every allow rule.
+# Use `host` OR `wildcard_host`; use ["*"] for a dimension the exclusion covers entirely.
+denied: []
+# Example:
+# - host: "payments.example.com"
+#   wildcard_host: ""
+#   schemes: ["*"]
+#   ports: ["*"]
+#   paths: ["/*"]
+#   methods: ["*"]
+#   reason: "third-party payment processor"
+
+# Exact HTTP(S) second-hop destinations the target application may contact during SSRF tests.
+# Empty means no HTTP(S) induced server-side fetches are authorized; non-HTTP resources are listed below.
+ssrf_destinations: []
+# Example (only if you control it and the program permits callback proof):
+# - host: "callback.your-domain.test"
+#   schemes: [https]
+#   ports: [443]
+#   paths: ["/ssrf-proof"]
+#   authorization_ref: "program rule / written permission"
+#   purpose: "tester-controlled blind SSRF callback"
+
+# Exact non-HTTP resources for SSRF tests; require the technique switch below.
+# Never use sensitive files or a broad scheme-only permission.
+ssrf_non_http_targets: []
+# Example:
+# - scheme: "file"
+#   resource: "file:///tmp/authorized-marker"
+#   authorization_ref: "explicit written permission"
 
 # Test accounts. Never a real customer account.
 accounts:
@@ -53,6 +84,9 @@ budgets:
   crawl_requests: 0
   port_checks: 0
   content_discovery_requests: 0
+  ssrf_destination_requests: 0
+  out_of_band_callback_attempts: 0
+  graphql_operations_per_request: 0
   concurrent_requests: 1
   proof_of_concept_depth: "read-only"   # never write, never delete, unless scope says otherwise
 
@@ -67,16 +101,24 @@ techniques:
   content_discovery: false      # guessed paths; fuzzing must also be enabled
   fuzzing: false
   time_based_blind_injection: false
-  out_of_band_callbacks: false  # DNS/HTTP callback to tester-controlled host
-  callback_domain: ""           # required when out_of_band_callbacks: true
+  ssrf_internal_targets: false  # loopback/private destinations; exact target still required below
+  ssrf_non_http_schemes: false  # file/gopher/dict etc.; exact scheme/resource approval required
+  ssrf_dns_rebinding: false     # tester-controlled DNS only; every possible destination must be allowed
+  out_of_band_callbacks: false  # callback only to a tester-controlled, explicitly authorized domain
+  callback_domain: ""           # exact domain; HTTP(S) callback also needs an ssrf_destinations entry
+  callback_domain_authorization_ref: "" # written program permission / proof of tester control
   race_conditions: false        # bounded races on the agent's own test accounts only
-  cloud_metadata_probe: false   # 169.254.169.254 metadata endpoint
-  file_upload_execution: false  # only marker files, never a webshell
+  coupon_code_enumeration: false # test-account-only guessing; requires a nonzero enumeration budget
+  cloud_metadata_probe: false   # also requires exact destination in ssrf_destinations; never fetch credentials
+  file_upload_execution: false  # only harmless constant-marker proof; never a webshell
+  file_upload_path_traversal: false # isolated unique marker only; never overwrite existing files
+  file_upload_parser_testing: false # bounded parser/archive tests; no resource-exhaustion payloads
   credential_attacks: false     # spraying, stuffing, default creds
   subdomain_takeover_probe: false
   cache_poisoning: false        # affects other users; requires explicit approval
-  graphql_introspection: true
-  error_verbosity_probe: true
+  graphql_introspection: false
+  graphql_batching: false      # alias/batch probes can amplify work
+  error_verbosity_probe: false
 
 # Data handling
 data:

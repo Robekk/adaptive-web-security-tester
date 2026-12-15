@@ -45,7 +45,7 @@ Also: change the currency from IDR to a cheaper one after the price is computed;
 - Use an expired or not-yet-valid coupon (`startDate` in the future).
 - Apply a coupon to a product it excludes.
 - Reuse a single-use coupon by replaying the request at the same second.
-- Guess coupon codes — only within `budgets.enumeration_attempts`, which defaults to 0.
+- Guess coupon codes only when `techniques.coupon_code_enumeration: true`, the applicable path/method is allowed, and `budgets.enumeration_attempts` is nonzero. Use only a test account and stop at the budget; otherwise record this as not tested.
 - A percentage discount over 100.
 
 ## H-03 Quantity, credit, and counter manipulation

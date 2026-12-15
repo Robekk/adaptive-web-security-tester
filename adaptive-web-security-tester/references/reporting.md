@@ -12,10 +12,11 @@ What was tested, when, against what scope. How many findings at each severity. T
 
 ### 2. Scope and method
 
-- Hosts and features covered (from `scope.yaml`).
-- Features explicitly **not** covered, and why (out of scope, blocked, out of budget).
-- Test accounts and roles used.
-- Date range, request count.
+- The authorization source/date and asset-to-scope map: authorized hosts, schemes, ports, paths, methods, and explicit exclusions.
+- Candidate assets and dependencies that were excluded or left pending; identify them as not tested, never as findings.
+- Endpoint/feature coverage with denominators where available (for example, spec operations reviewed / total), including roles/tenants and read/write flows covered.
+- Features and methods explicitly **not** covered, and why (out of scope, blocked, unavailable, or out of budget).
+- Test accounts and roles used; date range and request counts.
 - Which WSTG areas were exercised and which were not.
 
 This section protects you. "I tested the login" is worthless without the list of what you did not test.
@@ -95,11 +96,11 @@ consecutive ids on our own two tenants.
 
 ### 4. Coverage appendix
 
-A table of modules and features with what was tested and the result. Include the empty cells. This is what makes the report trustworthy.
+Include the asset-to-scope map (authorized, excluded, pending), endpoint/role coverage and denominators, test modules/hypotheses, results, and limits. Show gaps and untested items explicitly; do not imply that a blank or excluded row was tested.
 
 ### 5. Out-of-scope observations
 
-Things noticed but not tested, or tested and found clean but worth mentioning. Kept short.
+Keep out-of-scope relationships brief and clearly label them `not tested`. Do not publish secrets or imply that an excluded or pending asset was tested.
 
 ---
 
@@ -125,7 +126,8 @@ Things noticed but not tested, or tested and found clean but worth mentioning. K
 - [ ] Duplicate check done against the program's disclosed reports.
 - [ ] Known-issues / out-of-scope list checked; severity matches the program's scale.
 - [ ] CVSS vectors recomputed once, not copied from memory.
-- [ ] Asset in the report is in `scope.yaml`.
+- [ ] Asset in the report is in `scope.yaml`, and no redirect or second-hop destination escapes its separate allow rule.
+- [ ] No excluded or pending asset was contacted; verify the scope map.
 - [ ] The reproduction works when followed literally by someone else.
 - [ ] Coverage appendix lists what was not tested.
 

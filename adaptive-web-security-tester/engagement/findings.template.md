@@ -34,21 +34,29 @@ Mark every applicable source/method. `not run` is not clean; explain why. Add ro
 | Port scan/fingerprinting (only if authorized) | | | |
 | Directory/content discovery (only if authorized) | | | |
 
-## Discovered asset candidates
+## Asset-to-scope map
 
-Candidates are not authorization. Do not probe a candidate until it matches an explicit allow rule.
+Every candidate gets a disposition. A discovered relationship never grants authorization; `PENDING` means do not contact it.
 
-| Candidate host/path | Source + date | Scope disposition | Checked? / method | Evidence / limit |
-|---|---|---|---|---|
-| | | | | |
-
-## Feature inventory
-
-Only features with evidence. A guess is not a feature.
-
-| ID | Feature | Evidence (page/endpoint/spec op) | Endpoints | Auth | Roles | Data sensitivity | Module | Status |
+| ID | Host/IP | Relationship | Discovery source/date | Allow-rule reference | Scheme/port/path/method match | Deny match | Disposition + reason | Evidence / last checked |
 |---|---|---|---|---|---|---|---|---|
-| F-01 | | | | | | | | not-started |
+| A-01 | | first-party / wildcard / vendor / CDN / tester-controlled / unknown | | | | | PENDING | |
+
+## Endpoint and feature map
+
+Inventory observed routes and operations, not just page names. Split different methods, roles, API versions, and state-changing actions into separate rows. Inferred leads stay `open question` until safely verified.
+
+| ID | Parent page/flow | Host + scheme:port | Method + path / operation ID | Auth / role / tenant | Object/data + read/write/side effect | Evidence + observed/inferred | Scope rule / disposition | Module | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| F-01 | | | | | | | | | not-started |
+
+## Dependency and redirect map
+
+Record cross-host links, API calls, OAuth destinations, webhooks, URL fetches, CNAMEs, and redirect targets as relationships. Do not follow or probe a destination unless it independently maps to an `AUTHORIZED` rule; for server-side fetches, it must also appear in the matching `ssrf_destinations` (HTTP[S]) or `ssrf_non_http_targets` list.
+
+| Source feature | Destination host/scheme:port/path | Relationship type | Evidence | Separate scope rule | Disposition | Followed/tested? |
+|---|---|---|---|---|---|---|
+| | | | | | PENDING | no |
 
 ## Attack surface notes
 

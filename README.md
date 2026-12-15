@@ -42,9 +42,7 @@ adaptive-web-security-tester/
 
 **Conditional testing with honest coverage.** Recon uses a source ledger and separates candidate discovery from authorized testing. Each active method is opt-in and budgeted; the routing table in `SKILL.md` names the exact test module for each evidenced feature. A partial survey can never be reported as “clean.”
 
-**Authorization is a file, not a paragraph.** `engagement/scope.template.yaml` carries the
-allowed hosts and paths, request budgets, test accounts, and a deny-by-default list of
-techniques. The agent must match every request against it before sending.
+**Authorization is a file, not a paragraph.** `engagement/scope.template.yaml` maps exact hosts or explicitly granted wildcards, schemes, ports, paths, methods, exclusions, budgets, and techniques. Recon builds asset, endpoint/role, and dependency maps against the source rule; denials win, and redirects, CNAMEs, links, or server-side fetches never inherit scope.
 
 **Impact before severity.** Each module separates a signal from a finding, and lists the
 false positives that get reports closed: a reflected marker is not XSS, a 200 with an empty

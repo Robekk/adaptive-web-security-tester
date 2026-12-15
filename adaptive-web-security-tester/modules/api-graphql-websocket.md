@@ -14,9 +14,11 @@ This module is about the surface that the web UI does not show you. The UI is a 
 | WSTG | WSTG-CONF-02, CONF-04 |
 | ASVS | V13.2.2, V13.1.5 |
 
-Find and read: `/openapi.json`, `/swagger.json`, `/api-docs`, `/v2/api-docs`, `/graphql` (introspection), `/graphiql`, `/playground`, `/.well-known/`, `/actuator`, `/metrics`, `/health`, source maps (`*.js.map`), and every `fetch`/`axios`/`graphql` call in the bundle.
+Start with user-provided specifications, in-scope browser traffic, and routes referenced by in-scope JavaScript. The paths below are common locations, not permission to probe them: request a path only when it is already documented/linked or when `techniques.content_discovery: true`, `techniques.fuzzing: true` for guessed paths, its request budget is nonzero, and the exact host/path/method is allowed. GraphQL introspection additionally requires `techniques.graphql_introspection: true`; do not send introspection as a discovery shortcut.
 
-A public OpenAPI spec is not a finding. **Undocumented, unauthenticated admin operations in it are.** Record the full operation list into the inventory before testing anything.
+Common documented candidates include `/openapi.json`, `/swagger.json`, `/api-docs`, `/v2/api-docs`, `/graphql`, `/graphiql`, `/playground`, `/.well-known/`, `/actuator`, `/metrics`, `/health`, source maps (`*.js.map`), and `fetch`/`axios`/`graphql` calls found in an in-scope bundle. Record candidates before requesting them; do not dump full specifications or bundles into context.
+
+A public OpenAPI spec is not a finding. **Undocumented, unauthenticated admin operations in it are.** Record operation totals and reviewed coverage before testing anything.
 
 ## H-02 BOLA/authorization at API scale
 
@@ -36,9 +38,9 @@ Run `authorization.md` against the spec — but do it systematically, endpoint b
 | CWE | CWE-288 · CWE-1059 Insufficient Technical Documentation (as a proxy for forgotten surface) |
 | WSTG | WSTG-CONF-05 |
 
-For each endpoint, try: `/v1/` for a `/v2/`, `/api/users` for `/api/v2/users`, trailing slash, `.json` suffix, lowercase/uppercase, `_` vs `-`, `/internal/`, `/admin/`, `/beta/`, `/legacy/`, `/mobile/`, `/graphql` for `/api/graphql`.
+These guessed variants are active content discovery. Test them only when each resulting path is allowed, `techniques.content_discovery` and `techniques.fuzzing` are enabled, and the request budget is nonzero. Prefer versions/routes already evidenced by the spec, JS, or browser traffic; those are mapped candidates, not permission to expand host or path scope. Never guess a new hostname.
 
-The old version frequently lacks the authorization fix the new one has. Diff your results.
+For an authorized variant, compare the same operation and role across versions. An old version may lack an authorization fix; treat it as a separate operation in the endpoint map and record the comparison.
 
 ## H-04 GraphQL specifics
 
@@ -48,12 +50,12 @@ The old version frequently lacks the authorization fix the new one has. Diff you
 | WSTG | WSTG-APIT-01 |
 | ASVS | V13.4.1, V13.4.2 |
 
-1. **Introspection.** If it is on, dump the schema. Then look for mutations and fields the UI never calls — `adminUsers`, `exportAll`, `debugInfo`, `internalNotes`, `userByEmail`.
+1. **Introspection.** Only send introspection queries when `techniques.graphql_introspection: true`, the endpoint is explicitly in scope, and request budget remains. If enabled, record operation/field counts and inspect only the relevant schema portions; fields absent from UI traffic are leads, not findings.
 2. **Field-level authorization.** Query a field you should not reach on an object you *can* reach: `{ user(id:"<victim_c>") { email phone role internalNotes } }`. GraphQL resolvers often check the object but not each field.
 3. **Nested traversal.** `{ viewer { organization { members { email } } } }` — walking a relationship chain to cross a boundary.
-4. **Alias-based amplification** (bounded): repeat one query 50 times with aliases in a single request. If rate limiting is per-request and the app happily does 50 auth checks, that is a rate-limit bypass. Do not push to a resource-exhaustion test — `scope.yaml` forbids it.
-5. **Introspection off?** Reconstruct field names from error suggestions ("did you mean..."), the JS bundle, and `__type` probes.
-6. **Batching.** An array of operations in one request: does the rate limit count 1 or N? Does one failing auth check abort the batch?
+4. **Alias/batch behavior.** Only when `techniques.graphql_batching: true`, the endpoint is in scope, and `graphql_operations_per_request` is nonzero. Stay at or below that cap, use only harmless test-account queries, and stop if latency/errors rise; no amplification or resource-exhaustion testing.
+5. **Introspection disabled.** Do not use `__type` or error-suggestion probes to bypass a disabled introspection permission. Use existing in-scope JS/spec/browser evidence instead.
+6. **Batching.** Treat batch behavior as a separate authorized hypothesis; only test it under the same `graphql_batching` switch and operation cap.
 
 ## H-05 WebSocket
 
